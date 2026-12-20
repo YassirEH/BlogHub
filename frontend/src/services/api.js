@@ -11,11 +11,16 @@ export const likeBlog = async (id) => {
   }
 };
 
-export const fetchBlogs = async (page = 1, limit = 10, search = "") => {
+export const fetchBlogs = async (
+  page = 1,
+  limit = 10,
+  search = "",
+  author = ""
+) => {
   try {
-    const res = await axios.get(
-      `${API_URL}/api/blogs?page=${page}&limit=${limit}&search=${search}`
-    );
+    const res = await axios.get(`${API_URL}/api/blogs`, {
+      params: { page, limit, search, author },
+    });
     return res.data;
   } catch (error) {
     throw error.response?.data || { message: "Failed to fetch blogs" };

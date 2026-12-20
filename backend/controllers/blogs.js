@@ -1,6 +1,35 @@
 import fs from "fs";
-import path from "path";
+import path, { dirname } from "path";
+import { fileURLToPath } from "url";
 import Blog from "../models/Blog.js";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+// The frontend sends tags as a JSON string because it submits multipart forms
+const parseTags = (tags) => {
+  if (!tags) return [];
+  if (Array.isArray(tags)) return tags;
+  try {
+    const parsed = JSON.parse(tags);
+    if (Array.isArray(parsed)) return parsed.filter(Boolean);
+  } catch {
+    // Not JSON, treat it as a comma separated list
+  }
+  return tags
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+};
+
+const deleteImageFile = (image) => {
+  if (!image) return;
+  const imagePath = path.join(__dirname, "..", image);
+  if (fs.existsSync(imagePath)) {
+    fs.unlinkSync(imagePath);
+  }
+};
+
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const createBlog = async (req, res) => {
   try {
@@ -11,7 +40,7 @@ export const createBlog = async (req, res) => {
       title,
       content,
       summary,
-      tags: tags || [],
+      tags: parseTags(tags),
       published: published !== undefined ? published : true,
       author: req.user.id,
     };
@@ -45,8 +74,12 @@ export const getBlogs = async (req, res) => {
     const startIndex = (page - 1) * limit;
 
     // Search functionality
-    const search = req.query.search || "";
+    const search = escapeRegex(String(req.query.search || ""));
     let query = { published: true };
+
+    if (req.query.author) {
+      query.author = req.query.author;
+    }
 
     if (search) {
       query = {
@@ -148,20 +181,18 @@ export const updateBlog = async (req, res) => {
     }
 
     // Create update data object
-    const updateData = { ...req.body };
+    const { removeImage, ...updateData } = req.body;
+    if (updateData.tags !== undefined) {
+      updateData.tags = parseTags(updateData.tags);
+    }
 
     // Handle image upload
     if (req.file) {
-      // Delete old image if exists
-      if (blog.image) {
-        const oldImagePath = path.join(__dirname, "..", blog.image);
-        if (fs.existsSync(oldImagePath)) {
-          fs.unlinkSync(oldImagePath);
-        }
-      }
-
-      // Add new image path
+      deleteImageFile(blog.image);
       updateData.image = `/uploads/${req.file.filename}`;
+    } else if (removeImage === "true") {
+      deleteImageFile(blog.image);
+      updateData.image = null;
     }
 
     // Update blog
@@ -202,13 +233,7 @@ export const deleteBlog = async (req, res) => {
       });
     }
 
-    // Delete image if exists
-    if (blog.image) {
-      const imagePath = path.join(__dirname, "..", blog.image);
-      if (fs.existsSync(imagePath)) {
-        fs.unlinkSync(imagePath);
-      }
-    }
+    deleteImageFile(blog.image);
 
     await blog.deleteOne();
 

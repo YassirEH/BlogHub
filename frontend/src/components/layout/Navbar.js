@@ -23,7 +23,7 @@ const Navbar = () => {
             className="navbar-search-input"
             onKeyPress={(e) => {
               if (e.key === "Enter") {
-                navigate(`/?search=${e.target.value}`)
+                navigate(`/?search=${encodeURIComponent(e.target.value)}`)
               }
             }}
           />

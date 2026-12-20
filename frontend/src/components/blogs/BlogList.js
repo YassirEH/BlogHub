@@ -23,6 +23,11 @@ const BlogList = () => {
   const searchParams = new URLSearchParams(location.search)
   const searchQuery = searchParams.get("search") || ""
 
+  // Start from the first page whenever the search changes
+  useEffect(() => {
+    setPagination((prev) => ({ ...prev, page: 1 }))
+  }, [searchQuery])
+
   useEffect(() => {
     const loadBlogs = async () => {
       try {

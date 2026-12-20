@@ -69,11 +69,29 @@ To set up this project locally, follow these steps:
    npm install
    ```
 
-4. **Set up environment variables:**
+4. **Start MongoDB (requires Docker):**
 
-   Create a `.env` file in the backend directory and add the necessary environment variables. Refer to the `.env.example` for required fields.
+   From the project root:
 
-5. **Run the application:**
+   ```bash
+   docker compose up -d --wait
+   ```
+
+   The data is kept in a Docker volume, so it survives restarts. Stop it with
+   `docker compose down` (adding `-v` also deletes the data).
+
+5. **Set up environment variables:**
+
+   `backend/.env` needs these values:
+
+   ```
+   MONGODB_URI=mongodb://127.0.0.1:27017/blog
+   JWT_SECRET=<a long random string>
+   JWT_EXPIRE=7d
+   PORT=5000
+   ```
+
+6. **Run the application:**
 
    Start the backend server:
 
@@ -82,10 +100,10 @@ To set up this project locally, follow these steps:
    npm start
    ```
 
-   Start the frontend development server:
+   In a second terminal, start the frontend development server:
 
    ```bash
-   cd ../frontend
+   cd frontend
    npm start
    ```
 

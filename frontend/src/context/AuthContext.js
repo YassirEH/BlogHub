@@ -9,6 +9,14 @@ const AuthContext = createContext()
 
 export const useAuth = () => useContext(AuthContext)
 
+const setAuthHeader = (token) => {
+  if (token) {
+    axios.defaults.headers.common["Authorization"] = `Bearer ${token}`
+  } else {
+    delete axios.defaults.headers.common["Authorization"]
+  }
+}
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [token, setToken] = useState(localStorage.getItem("token"))
@@ -19,11 +27,7 @@ export const AuthProvider = ({ children }) => {
 
   // Set axios default headers
   useEffect(() => {
-    if (token) {
-      axios.defaults.headers.common["Authorization"] = `Bearer ${token}`
-    } else {
-      delete axios.defaults.headers.common["Authorization"]
-    }
+    setAuthHeader(token)
   }, [token])
 
   // Load user on mount
@@ -59,6 +63,8 @@ export const AuthProvider = ({ children }) => {
       const res = await axios.post(`${API_URL}/api/auth/register`, userData)
 
       localStorage.setItem("token", res.data.token)
+      // Set it now: pages rendered after this fetch data before the effect above runs
+      setAuthHeader(res.data.token)
       setToken(res.data.token)
       setUser(res.data.user)
 
@@ -80,6 +86,8 @@ export const AuthProvider = ({ children }) => {
       const res = await axios.post(`${API_URL}/api/auth/login`, userData)
 
       localStorage.setItem("token", res.data.token)
+      // Set it now: pages rendered after this fetch data before the effect above runs
+      setAuthHeader(res.data.token)
       setToken(res.data.token)
       setUser(res.data.user)
 
